@@ -1,0 +1,36 @@
+name: Build and Deploy to ACA
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Azure Login
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+    - name: Login to ACR
+      run: az acr login --name pythonacaregistry123
+
+    - name: Build Docker image
+      run: docker build -t pythonacaregistry123.azurecr.io/python-api:${{ github.sha }} .
+
+    - name: Push image
+      run: docker push pythonacaregistry123.azurecr.io/python-api:${{ github.sha }}
+
+    - name: Deploy to Container Apps
+      run: |
+        az containerapp update \
+        --name python-api \
+        --resource-group aca-demo-rg \
+        --image pythonacaregistry123.azurecr.io/python-api:${{ github.sha }}
